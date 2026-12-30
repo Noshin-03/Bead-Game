@@ -1,45 +1,77 @@
 # Bead
 
-A checkers-style strategy board game implemented in C++, with two versions:
+A checkers-style strategy board game, in three versions:
 
-- **GUI version** (`bead12.cpp`) — a 6x6 graphical game built with SFML, supporting Player vs Player and Player vs Computer modes.
-- **Console version** (`BEAD12.cpp`) — a 4x4 text-based version playable in the terminal.
+- **Web version** (`web/`) — the actively developed version: TypeScript + Vite, with a minimax (alpha-beta) computer AI and standard checkers-style mandatory chained captures. Runs in any browser.
+- **GUI version** (`bead_gui.cpp`, legacy) — the original 6x6 graphical coursework version, built with SFML.
+- **Console version** (`bead_console.cpp`, legacy) — the original 4x4 text-based coursework version, no external libraries.
 
-## Rules
+## Web version (`web/`)
 
-- Each player's beads start on opposite sides of the board (Player 1 = Red, Player 2 = Blue).
-- On your turn, move a bead to an adjacent empty cell, or jump over an adjacent opponent bead into an empty cell beyond it to capture it.
-- Each turn has a 30-second time limit; running out of time passes the turn to the opponent.
-- A player loses when they have no beads left, or when they have no valid moves.
+```bash
+cd web
+npm install
+npm run dev       # starts a local dev server; open the printed URL
+npm test          # runs the unit tests (Vitest)
+npm run build     # type-checks and builds a static production bundle into web/dist/
+```
 
-## GUI Version (`bead12.cpp`)
+### Rules
+
+- Each player's beads start on opposite sides of a 6x6 board.
+- A simple move is one step to any of the 8 neighboring cells.
+- A capture is a diagonal jump over an adjacent opponent bead into an empty cell beyond it.
+- **Mandatory capture**: if any capture is available anywhere on the board, you must make a capturing move (no simple move allowed that turn).
+- **Chained captures**: after a capture, if that same bead has another capture available from its new square, it must keep jumping before the turn passes.
+- A player loses when they have no beads left, or no legal move available.
+
+### Features
+
+- Player vs Player and Player vs Computer modes.
+- Computer AI: minimax search with alpha-beta pruning and iterative deepening (time-boxed per move), with **Easy**, **Medium** and **Hard** difficulty levels.
+- Undo.
+- Click-to-select-and-move with legal-move highlighting and a short slide animation on each move.
+
+### Code layout
+
+| File | Responsibility |
+|---|---|
+| `src/board.ts` | Board representation: grid state, cloning, applying a move |
+| `src/rules.ts` | Move generation: simple/capture moves, mandatory capture, chained captures, win detection |
+| `src/game.ts` | Turn/state machine: current player, chain-capture tracking, undo history |
+| `src/ai.ts` | Minimax + alpha-beta search, position evaluation, difficulty presets |
+| `src/ui.ts` | DOM rendering, move highlighting, move animation |
+| `src/main.ts` | Wires everything together: menu, game loop, AI turns |
+| `src/__tests__/` | Vitest unit tests for the rules engine and the AI |
+
+## Legacy C++ versions
+
+These are the original university coursework submission and are no longer actively developed.
+
+### GUI version (`bead_gui.cpp`)
 
 Built with [SFML](https://www.sfml-dev.org/). Features:
 
 - 6x6 board rendered as a window, with mouse-driven bead selection and movement.
 - Main menu to choose **Player vs Player** or **Player vs Computer**.
-- A simple computer AI that prioritizes capturing moves, falling back to random valid moves.
+- A computer AI that prefers safe captures (avoiding immediate recapture) and scores simple moves by safety, future captures and advancement.
 - Save/Load buttons that persist the board to `board_save.txt`.
 - On-screen turn timer and a win screen with a button to return to the main menu.
 - Requires `arial.ttf` in the working directory to render text.
 
-### Build (Linux/macOS, with SFML installed)
-
 ```bash
-g++ bead12.cpp -o bead -lsfml-graphics -lsfml-window -lsfml-system
+g++ bead_gui.cpp -o bead -lsfml-graphics -lsfml-window -lsfml-system
 ./bead
 ```
 
-### Build (Windows)
+On Windows, compile with a toolchain linked against SFML (e.g. MinGW or Visual Studio).
 
-Compile with a toolchain linked against SFML (e.g. via MinGW or Visual Studio), then run the resulting executable. A prebuilt Windows binary is provided as `BEAD12.exe`.
+### Console version (`bead_console.cpp`)
 
-## Console Version (`BEAD12.cpp`)
-
-A lightweight 4x4 text-based variant with no external dependencies.
+A lightweight 4x4 text-based variant with no external dependencies — this was the no-external-libraries submission.
 
 ```bash
-g++ BEAD12.cpp -o bead_console
+g++ bead_console.cpp -o bead_console
 ./bead_console
 ```
 
@@ -55,9 +87,8 @@ Enter `-1 -1 -1 -1` to quit, with an option to save your progress first.
 
 | File | Description |
 |---|---|
-| `bead12.cpp` | SFML-based GUI game (6x6 board, PvP/PvC) |
-| `BEAD12.cpp` | Console-based game (4x4 board) |
-| `BEAD12.exe` | Prebuilt Windows executable of the GUI version |
-| `arial.ttf` | Font used by the GUI version |
-| `saved_game.txt` | Save file for the console version |
-| `BEAD 12 mine.pptx` | Project presentation |
+| `web/` | Web version — TypeScript, Vite, minimax AI (actively developed) |
+| `bead_gui.cpp` | Legacy SFML-based GUI game (6x6 board, PvP/PvC) |
+| `bead_console.cpp` | Legacy console-based game (4x4 board), no external libraries |
+| `arial.ttf` | Font used by the legacy GUI version |
+| `BEAD 12 mine.pptx` | Original project presentation |

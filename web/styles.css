@@ -1,0 +1,123 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  background: #1b1f27;
+  color: #f0f0f0;
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+main {
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: 0.5rem;
+}
+
+#menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.menu-buttons,
+.game-buttons {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+button,
+select {
+  font-size: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid #555;
+  background: #2b3140;
+  color: #f0f0f0;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #3a4256;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#status {
+  margin: 1rem 0;
+  font-size: 1.1rem;
+  min-height: 1.4em;
+}
+
+#board {
+  margin: 0 auto;
+  background: #2b3140;
+  border: 2px solid #555;
+}
+
+.cell {
+  position: absolute;
+  border: 1px solid #3a4256;
+}
+
+.cell.legal-destination {
+  background: rgba(80, 200, 120, 0.35);
+}
+
+.cell.selected {
+  outline: 3px solid #f0c14b;
+  outline-offset: -3px;
+}
+
+.bead {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bead::after {
+  content: "";
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.35);
+}
+
+.bead.player1::after {
+  background: #e05252;
+}
+
+.bead.player2::after {
+  background: #4a7fe0;
+}
+
+.bead.moving {
+  transition: left 0.25s ease, top 0.25s ease;
+}
+
+.bead.captured::after {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.game-buttons {
+  margin-top: 1rem;
+}
+
+#game-over {
+  margin-top: 1rem;
+}

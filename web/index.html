@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bead</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Bead</h1>
+
+      <section id="menu">
+        <h2>New Game</h2>
+        <label for="difficulty">Computer difficulty</label>
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+        <div class="menu-buttons">
+          <button id="pvp-btn">Player vs Player</button>
+          <button id="pvc-btn">Player vs Computer</button>
+        </div>
+      </section>
+
+      <section id="game" hidden>
+        <div id="status"></div>
+        <div id="board"></div>
+        <div class="game-buttons">
+          <button id="undo-btn">Undo</button>
+          <button id="main-menu-btn">Main Menu</button>
+        </div>
+
+        <div id="game-over" hidden>
+          <p id="game-over-text"></p>
+          <button id="play-again-btn">Play Again</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

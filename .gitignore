@@ -1,0 +1,14 @@
+# Build artifacts
+*.exe
+bead
+bead_console
+bead_gui
+
+# Runtime save files
+saved_game.txt
+board_save.txt
+
+# Web app
+web/node_modules/
+web/dist/
+web/*.tsbuildinfo
