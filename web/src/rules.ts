@@ -27,9 +27,9 @@ export function isSimpleMove(board: Board, player: Player, from: Position, to: P
 }
 
 /**
- * A capturing move: a diagonal jump of exactly 2 squares over an adjacent
- * opponent bead into an empty destination. Mirrors `isEdible` in
- * bead_gui.cpp — captures are diagonal-only even though simple moves are not.
+ * A capturing move: a jump of exactly 2 squares, in any of the 8 directions
+ * a simple move can go, over an adjacent opponent bead into an empty
+ * destination.
  */
 export function isCaptureMove(board: Board, player: Player, from: Position, to: Position): boolean {
   if (!isValid(from.row, from.col) || !isValid(to.row, to.col)) return false;
@@ -38,10 +38,14 @@ export function isCaptureMove(board: Board, player: Player, from: Position, to: 
 
   const dRow = to.row - from.row;
   const dCol = to.col - from.col;
-  if (Math.abs(dRow) !== 2 || Math.abs(dCol) !== 2) return false;
+  if (dRow % 2 !== 0 || dCol % 2 !== 0) return false;
+  const stepRow = dRow / 2;
+  const stepCol = dCol / 2;
+  if (Math.abs(stepRow) > 1 || Math.abs(stepCol) > 1) return false;
+  if (stepRow === 0 && stepCol === 0) return false;
 
-  const midRow = (from.row + to.row) / 2;
-  const midCol = (from.col + to.col) / 2;
+  const midRow = from.row + stepRow;
+  const midCol = from.col + stepCol;
   return board[midRow][midCol] === opponentOf(player);
 }
 

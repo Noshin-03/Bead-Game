@@ -20,7 +20,7 @@ npm run build     # type-checks and builds a static production bundle into web/d
 
 - Each player's beads start on opposite sides of a 6x6 board.
 - A simple move is one step to any of the 8 neighboring cells.
-- A capture is a diagonal jump over an adjacent opponent bead into an empty cell beyond it.
+- A capture is a jump of 2 squares, in any of the 8 directions, over an adjacent opponent bead into an empty cell beyond it.
 - **Capturing is optional**: on your turn you may move any of your beads that has a legal move, even if a different bead could capture instead, and a bead that could capture may make a simple move instead.
 - **Chained captures**: once a bead captures, if that same bead has another capture available from its new square, it must keep jumping with that bead before the turn passes.
 - A player loses when they have no beads left, or no legal move available.

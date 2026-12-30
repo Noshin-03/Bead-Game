@@ -26,12 +26,15 @@ describe("chooseTurn", () => {
 
   it("returns null when the player has no legal moves", () => {
     const board = emptyBoard();
-    // Player 1's only bead is boxed in by opponent beads, with the one
-    // diagonal jump it could make blocked by occupying the landing square.
+    // Player 1's only bead is boxed in by opponent beads, with every jump it
+    // could make (diagonal, or straight down/right) blocked by occupying all
+    // three possible landing squares.
     board[0][0] = 1;
     board[0][1] = 2;
     board[1][0] = 2;
     board[1][1] = 2;
+    board[0][2] = 2;
+    board[2][0] = 2;
     board[2][2] = 2;
     expect(chooseTurn(board, 1, "medium")).toBeNull();
   });

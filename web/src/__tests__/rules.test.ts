@@ -44,11 +44,18 @@ describe("isCaptureMove", () => {
     expect(isCaptureMove(board, 1, { row: 2, col: 2 }, { row: 4, col: 4 })).toBe(true);
   });
 
-  it("rejects an orthogonal jump (captures are diagonal-only)", () => {
+  it("allows an orthogonal jump over an adjacent opponent bead", () => {
     const board = emptyBoard();
     board[2][2] = 1;
     board[3][2] = 2;
-    expect(isCaptureMove(board, 1, { row: 2, col: 2 }, { row: 4, col: 2 })).toBe(false);
+    expect(isCaptureMove(board, 1, { row: 2, col: 2 }, { row: 4, col: 2 })).toBe(true);
+  });
+
+  it("rejects a jump further than 2 squares away", () => {
+    const board = emptyBoard();
+    board[2][2] = 1;
+    board[3][2] = 2;
+    expect(isCaptureMove(board, 1, { row: 2, col: 2 }, { row: 6, col: 2 })).toBe(false);
   });
 
   it("rejects jumping when there is no opponent bead at the midpoint", () => {
@@ -137,12 +144,15 @@ describe("getWinnerIfGameOver", () => {
   it("declares the opponent the winner when a player has no legal moves", () => {
     const board = emptyBoard();
     // Player 1's only bead, at the corner, is boxed in by opponent beads on
-    // every neighboring cell, and the one diagonal jump it could otherwise
-    // make is blocked by occupying the landing square too.
+    // every neighboring cell, and every jump it could otherwise make
+    // (diagonal, or straight down/right) is blocked by occupying the three
+    // possible landing squares too.
     board[0][0] = 1;
     board[0][1] = 2;
     board[1][0] = 2;
     board[1][1] = 2;
+    board[0][2] = 2;
+    board[2][0] = 2;
     board[2][2] = 2;
     expect(getWinnerIfGameOver(board, 1)).toBe(2);
   });
