@@ -27,10 +27,13 @@ npm run build     # type-checks and builds a static production bundle into web/d
 
 ### Features
 
-- Player vs Player and Player vs Computer modes.
-- Computer AI: minimax search with alpha-beta pruning and iterative deepening (time-boxed per move), with **Easy**, **Medium** and **Hard** difficulty levels.
+- Five screens: **Home**, **Game**, **How to Play**, **Settings** and **Game Over**, with crossfade transitions between them.
+- Player vs Player and Player vs Computer modes, chosen in Settings along with **Easy** / **Medium** / **Hard** AI difficulty and a sound on/off toggle (settings persist in `localStorage`).
+- Computer AI: minimax search with alpha-beta pruning and iterative deepening (time-boxed per move).
+- In-game score (beads captured by each player), Pause (with a Resume/Home overlay), Restart and Home controls.
 - Undo.
-- Click-to-select-and-move with legal-move highlighting and a short slide animation on each move.
+- Click-to-select-and-move with legal-move highlighting, a short slide animation on each move, and small synthesized sound effects (no audio files — just a couple of oscillators).
+- Responsive layout: the board sizes itself to the viewport, usable on both mobile and desktop.
 
 ### Code layout
 
@@ -40,8 +43,10 @@ npm run build     # type-checks and builds a static production bundle into web/d
 | `src/rules.ts` | Move generation: simple/capture moves, mandatory capture, chained captures, win detection |
 | `src/game.ts` | Turn/state machine: current player, chain-capture tracking, undo history |
 | `src/ai.ts` | Minimax + alpha-beta search, position evaluation, difficulty presets |
-| `src/ui.ts` | DOM rendering, move highlighting, move animation |
-| `src/main.ts` | Wires everything together: menu, game loop, AI turns |
+| `src/ui.ts` | Board rendering, move highlighting, move animation, score display |
+| `src/settings.ts` | Loads/saves mode, difficulty and sound preference (`localStorage`) |
+| `src/sound.ts` | Tiny Web Audio synthesized sound effects, respecting the mute setting |
+| `src/main.ts` | Page routing, menu wiring, game loop, AI turns, pause/restart/game-over flow |
 | `src/__tests__/` | Vitest unit tests for the rules engine and the AI |
 
 ## Legacy C++ versions

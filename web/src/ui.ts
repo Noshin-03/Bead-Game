@@ -2,42 +2,61 @@ import { GRID_SIZE, Move, Position, samePosition } from "./board";
 import { Game } from "./game";
 import { Turn } from "./rules";
 
-const CELL_SIZE = 64;
-
 export interface BoardCallbacks {
   onCellClick: (position: Position) => void;
+}
+
+function getCellSize(container: HTMLElement): number {
+  return container.clientWidth / GRID_SIZE;
 }
 
 /** Builds (once) the static grid of cell elements inside `container`. */
 export function buildGrid(container: HTMLElement, callbacks: BoardCallbacks): void {
   container.innerHTML = "";
   container.style.position = "relative";
-  container.style.width = `${GRID_SIZE * CELL_SIZE}px`;
-  container.style.height = `${GRID_SIZE * CELL_SIZE}px`;
 
+  const cellSize = getCellSize(container);
   for (let row = 0; row < GRID_SIZE; row++) {
     for (let col = 0; col < GRID_SIZE; col++) {
       const cell = document.createElement("div");
-      cell.className = "cell";
+      cell.className = (row + col) % 2 === 0 ? "cell cell-a" : "cell cell-b";
       cell.dataset.row = String(row);
       cell.dataset.col = String(col);
-      cell.style.left = `${col * CELL_SIZE}px`;
-      cell.style.top = `${row * CELL_SIZE}px`;
-      cell.style.width = `${CELL_SIZE}px`;
-      cell.style.height = `${CELL_SIZE}px`;
+      cell.style.left = `${col * cellSize}px`;
+      cell.style.top = `${row * cellSize}px`;
+      cell.style.width = `${cellSize}px`;
+      cell.style.height = `${cellSize}px`;
       cell.addEventListener("click", () => callbacks.onCellClick({ row, col }));
       container.appendChild(cell);
     }
   }
 }
 
+/** Repositions existing cells/beads after a resize, without rebuilding click handlers. */
+export function relayout(container: HTMLElement): void {
+  const cellSize = getCellSize(container);
+  container.querySelectorAll<HTMLElement>(".cell, .bead").forEach((el) => {
+    const row = Number(el.dataset.row);
+    const col = Number(el.dataset.col);
+    el.style.left = `${col * cellSize}px`;
+    el.style.top = `${row * cellSize}px`;
+    if (el.classList.contains("cell")) {
+      el.style.width = `${cellSize}px`;
+      el.style.height = `${cellSize}px`;
+    }
+  });
+}
+
 function beadElement(container: HTMLElement, position: Position): HTMLElement | null {
   return container.querySelector(`.bead[data-row="${position.row}"][data-col="${position.col}"]`);
 }
 
-function positionBead(bead: HTMLElement, position: Position): void {
-  bead.style.left = `${position.col * CELL_SIZE}px`;
-  bead.style.top = `${position.row * CELL_SIZE}px`;
+function positionBead(container: HTMLElement, bead: HTMLElement, position: Position): void {
+  const cellSize = getCellSize(container);
+  bead.style.width = `${cellSize}px`;
+  bead.style.height = `${cellSize}px`;
+  bead.style.left = `${position.col * cellSize}px`;
+  bead.style.top = `${position.row * cellSize}px`;
   bead.dataset.row = String(position.row);
   bead.dataset.col = String(position.col);
 }
@@ -57,7 +76,7 @@ export function renderBeadsAndHighlights(
       if (cell === 0) continue;
       const bead = document.createElement("div");
       bead.className = `bead player${cell}`;
-      positionBead(bead, { row, col });
+      positionBead(container, bead, { row, col });
       container.appendChild(bead);
     }
   }
@@ -98,7 +117,7 @@ export function animateMove(container: HTMLElement, move: Move): Promise<void> {
     bead.addEventListener("transitionend", onEnd);
     // Force a layout flush so the transition actually animates from the old position.
     void bead.getBoundingClientRect();
-    positionBead(bead, move.to);
+    positionBead(container, bead, move.to);
 
     // Fallback in case transitionend doesn't fire (e.g. no visual change).
     setTimeout(resolve, 300);
@@ -129,6 +148,21 @@ export function renderStatus(
   const who = mode === "pvc" && game.currentPlayer === 2 ? "Computer" : `Player ${game.currentPlayer}`;
   const chaining = game.pendingCapturer ? " — must continue capturing" : "";
   statusEl.textContent = `${who}'s turn${chaining}`;
+}
+
+/** Beads each player has captured so far, derived from the starting count minus what remains. */
+export function renderScore(scoreP1El: HTMLElement, scoreP2El: HTMLElement, game: Game): void {
+  const startingBeads = GRID_SIZE * 2;
+  let p1Remaining = 0;
+  let p2Remaining = 0;
+  for (const row of game.board) {
+    for (const cell of row) {
+      if (cell === 1) p1Remaining++;
+      else if (cell === 2) p2Remaining++;
+    }
+  }
+  scoreP1El.textContent = String(startingBeads - p2Remaining);
+  scoreP2El.textContent = String(startingBeads - p1Remaining);
 }
 
 export function findMoveTo(moves: Move[], to: Position): Move | undefined {

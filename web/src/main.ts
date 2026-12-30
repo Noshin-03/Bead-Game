@@ -1,46 +1,166 @@
 import { Move, Position, samePosition } from "./board";
-import { Difficulty, chooseTurn } from "./ai";
+import { chooseTurn } from "./ai";
 import { Game } from "./game";
-import { animateTurn, buildGrid, findMoveTo, renderBeadsAndHighlights, renderStatus } from "./ui";
+import {
+  animateTurn,
+  buildGrid,
+  findMoveTo,
+  relayout,
+  renderBeadsAndHighlights,
+  renderScore,
+  renderStatus,
+} from "./ui";
+import { GameMode, Settings, loadSettings, saveSettings } from "./settings";
+import { setMuted, sound } from "./sound";
 
-type Mode = "pvp" | "pvc";
+type PageName = "home" | "game" | "howto" | "settings" | "gameover";
 
-const menuEl = document.getElementById("menu") as HTMLElement;
-const gameEl = document.getElementById("game") as HTMLElement;
+const pages = document.querySelectorAll<HTMLElement>(".page");
+
 const boardEl = document.getElementById("board") as HTMLElement;
 const statusEl = document.getElementById("status") as HTMLElement;
-const undoBtn = document.getElementById("undo-btn") as HTMLButtonElement;
-const mainMenuBtn = document.getElementById("main-menu-btn") as HTMLButtonElement;
-const gameOverEl = document.getElementById("game-over") as HTMLElement;
-const gameOverTextEl = document.getElementById("game-over-text") as HTMLElement;
-const playAgainBtn = document.getElementById("play-again-btn") as HTMLButtonElement;
-const pvpBtn = document.getElementById("pvp-btn") as HTMLButtonElement;
-const pvcBtn = document.getElementById("pvc-btn") as HTMLButtonElement;
-const difficultySelect = document.getElementById("difficulty") as HTMLSelectElement;
+const scoreP1El = document.getElementById("score-p1") as HTMLElement;
+const scoreP2El = document.getElementById("score-p2") as HTMLElement;
+const pauseBtn = document.getElementById("pause-btn") as HTMLButtonElement;
+const restartBtn = document.getElementById("restart-btn") as HTMLButtonElement;
+const pauseOverlay = document.getElementById("pause-overlay") as HTMLElement;
 
+const gameOverTitleEl = document.getElementById("gameover-title") as HTMLElement;
+const gameOverScoreEl = document.getElementById("gameover-score") as HTMLElement;
+
+const soundToggle = document.getElementById("sound-toggle") as HTMLButtonElement;
+const modeSegmented = document.getElementById("mode-segmented") as HTMLElement;
+const difficultyRow = document.getElementById("difficulty-row") as HTMLElement;
+const difficultySegmented = document.getElementById("difficulty-segmented") as HTMLElement;
+
+let settings: Settings = loadSettings();
 let game = new Game();
-let mode: Mode = "pvp";
-let difficulty: Difficulty = "medium";
 let selected: Position | null = null;
 let locked = false;
 let aiThinking = false;
+let paused = false;
 
-function showMenu(): void {
-  menuEl.hidden = false;
-  gameEl.hidden = true;
+function showPage(name: PageName): void {
+  pages.forEach((page) => page.classList.toggle("active", page.dataset.page === name));
 }
 
-function startGame(selectedMode: Mode): void {
-  mode = selectedMode;
-  difficulty = difficultySelect.value as Difficulty;
+function click(): void {
+  sound.click();
+}
+
+/* ---------- Settings page ---------- */
+
+function applySettingsToUi(): void {
+  soundToggle.setAttribute("aria-checked", String(settings.soundOn));
+  setMuted(!settings.soundOn);
+
+  modeSegmented.querySelectorAll<HTMLButtonElement>(".segment").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === settings.mode);
+  });
+  difficultySegmented.querySelectorAll<HTMLButtonElement>(".segment").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.difficulty === settings.difficulty);
+  });
+  difficultyRow.classList.toggle("hidden", settings.mode !== "pvc");
+}
+
+soundToggle.addEventListener("click", () => {
+  settings.soundOn = !settings.soundOn;
+  saveSettings(settings);
+  applySettingsToUi();
+  if (settings.soundOn) sound.click();
+});
+
+modeSegmented.addEventListener("click", (event) => {
+  const btn = (event.target as HTMLElement).closest<HTMLButtonElement>(".segment");
+  if (!btn?.dataset.mode) return;
+  settings.mode = btn.dataset.mode as GameMode;
+  saveSettings(settings);
+  applySettingsToUi();
+  click();
+});
+
+difficultySegmented.addEventListener("click", (event) => {
+  const btn = (event.target as HTMLElement).closest<HTMLButtonElement>(".segment");
+  if (!btn?.dataset.difficulty) return;
+  settings.difficulty = btn.dataset.difficulty as Settings["difficulty"];
+  saveSettings(settings);
+  applySettingsToUi();
+  click();
+});
+
+/* ---------- Navigation ---------- */
+
+document.getElementById("play-btn")!.addEventListener("click", () => {
+  click();
+  startGame();
+  showPage("game");
+});
+document.getElementById("howto-btn")!.addEventListener("click", () => {
+  click();
+  showPage("howto");
+});
+document.getElementById("settings-btn")!.addEventListener("click", () => {
+  click();
+  showPage("settings");
+});
+document.getElementById("howto-back-btn")!.addEventListener("click", () => {
+  click();
+  showPage("home");
+});
+document.getElementById("settings-back-btn")!.addEventListener("click", () => {
+  click();
+  showPage("home");
+});
+document.getElementById("game-home-btn")!.addEventListener("click", () => {
+  click();
+  paused = false;
+  pauseOverlay.hidden = true;
+  showPage("home");
+});
+document.getElementById("pause-home-btn")!.addEventListener("click", () => {
+  click();
+  paused = false;
+  pauseOverlay.hidden = true;
+  showPage("home");
+});
+document.getElementById("play-again-btn")!.addEventListener("click", () => {
+  click();
+  startGame();
+  showPage("game");
+});
+document.getElementById("gameover-home-btn")!.addEventListener("click", () => {
+  click();
+  showPage("home");
+});
+
+pauseBtn.addEventListener("click", () => {
+  if (locked) return;
+  click();
+  paused = true;
+  pauseOverlay.hidden = false;
+});
+document.getElementById("resume-btn")!.addEventListener("click", () => {
+  click();
+  paused = false;
+  pauseOverlay.hidden = true;
+});
+restartBtn.addEventListener("click", () => {
+  if (locked) return;
+  click();
+  startGame();
+});
+
+window.addEventListener("resize", () => relayout(boardEl));
+
+/* ---------- Game ---------- */
+
+function startGame(): void {
   game = new Game();
   selected = null;
   locked = false;
   aiThinking = false;
-
-  menuEl.hidden = true;
-  gameEl.hidden = false;
-  gameOverEl.hidden = true;
+  paused = false;
+  pauseOverlay.hidden = true;
 
   buildGrid(boardEl, { onCellClick: handleCellClick });
   renderAll();
@@ -49,18 +169,15 @@ function startGame(selectedMode: Mode): void {
 function renderAll(): void {
   const legalDestinations = selected ? game.getMovesFrom(selected).map((m) => m.to) : [];
   renderBeadsAndHighlights(boardEl, game, selected, legalDestinations);
-  renderStatus(statusEl, game, mode, aiThinking);
-  undoBtn.disabled = !game.canUndo() || locked;
-
-  if (game.isGameOver()) {
-    gameOverTextEl.textContent = `Player ${game.winner} wins!`;
-    gameOverEl.hidden = false;
-  }
+  renderStatus(statusEl, game, settings.mode, aiThinking);
+  renderScore(scoreP1El, scoreP2El, game);
+  pauseBtn.disabled = locked;
+  restartBtn.disabled = locked;
 }
 
 async function handleCellClick(position: Position): Promise<void> {
-  if (locked || game.isGameOver()) return;
-  if (mode === "pvc" && game.currentPlayer === 2) return;
+  if (locked || paused || game.isGameOver()) return;
+  if (settings.mode === "pvc" && game.currentPlayer === 2) return;
 
   const movesFromSelection = selected ? game.getMovesFrom(selected) : [];
   const move = selected ? findMoveTo(movesFromSelection, position) : undefined;
@@ -82,6 +199,7 @@ async function handleCellClick(position: Position): Promise<void> {
   } else {
     selected = isOwnBeadWithMoves ? position : null;
   }
+  if (selected) sound.click();
   renderAll();
 }
 
@@ -94,18 +212,26 @@ async function playMove(move: Move): Promise<void> {
     return;
   }
 
+  if (move.captures) sound.capture();
+  else sound.move();
+
   await animateTurn(boardEl, [move]);
   if (game.pendingCapturer) {
     selected = game.pendingCapturer;
   }
-  renderAll();
   locked = false;
+  renderAll();
+
+  if (game.isGameOver()) {
+    await handleGameOver();
+    return;
+  }
 
   await maybeTriggerAi();
 }
 
 async function maybeTriggerAi(): Promise<void> {
-  if (mode !== "pvc" || game.isGameOver() || game.currentPlayer !== 2) return;
+  if (settings.mode !== "pvc" || game.isGameOver() || game.currentPlayer !== 2) return;
 
   locked = true;
   aiThinking = true;
@@ -113,10 +239,12 @@ async function maybeTriggerAi(): Promise<void> {
 
   await new Promise((resolve) => setTimeout(resolve, 300));
 
-  const turn = chooseTurn(game.board, 2, difficulty);
+  const turn = chooseTurn(game.board, 2, settings.difficulty);
   if (turn) {
     for (const step of turn) {
       game.applyMove(step);
+      if (step.captures) sound.capture();
+      else sound.move();
       await animateTurn(boardEl, [step]);
     }
   }
@@ -124,18 +252,34 @@ async function maybeTriggerAi(): Promise<void> {
   aiThinking = false;
   locked = false;
   renderAll();
+
+  if (game.isGameOver()) {
+    await handleGameOver();
+  }
 }
 
-pvpBtn.addEventListener("click", () => startGame("pvp"));
-pvcBtn.addEventListener("click", () => startGame("pvc"));
-mainMenuBtn.addEventListener("click", showMenu);
-playAgainBtn.addEventListener("click", () => startGame(mode));
-undoBtn.addEventListener("click", () => {
-  if (locked) return;
-  game.undo();
-  selected = null;
-  gameOverEl.hidden = true;
-  renderAll();
-});
+async function handleGameOver(): Promise<void> {
+  const winner = game.winner;
+  const isHumanWin = settings.mode === "pvp" || winner === 1;
+  if (isHumanWin) sound.win();
+  else sound.lose();
 
-showMenu();
+  const title =
+    settings.mode === "pvc"
+      ? winner === 1
+        ? "You win!"
+        : "Computer wins!"
+      : `Player ${winner} wins!`;
+
+  const captured = winner === 1 ? Number(scoreP1El.textContent) : Number(scoreP2El.textContent);
+  gameOverTitleEl.textContent = title;
+  gameOverScoreEl.textContent = `${captured} bead${captured === 1 ? "" : "s"} captured`;
+
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  showPage("gameover");
+}
+
+/* ---------- Boot ---------- */
+
+applySettingsToUi();
+showPage("home");
