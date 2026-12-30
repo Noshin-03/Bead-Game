@@ -26,6 +26,23 @@
 
   --shadow-red: 0 6px 0 var(--red-deep), 0 10px 18px rgba(194, 51, 80, 0.35);
   --shadow-amber: 0 6px 0 var(--amber-deep), 0 10px 18px rgba(217, 154, 31, 0.35);
+
+  --orb-opacity: 0.28;
+  --overlay-scrim: rgba(13, 7, 26, 0.72);
+}
+
+:root[data-theme="light"] {
+  --bg: #f3eefb;
+  --bg-panel: #ffffff;
+  --bg-panel-raised: #ece3fa;
+  --cell-a: #f1e9fb;
+  --cell-b: #e2d3f6;
+
+  --text: #2c1d4d;
+  --text-muted: #6e5c92;
+
+  --orb-opacity: 0.16;
+  --overlay-scrim: rgba(60, 48, 92, 0.45);
 }
 
 * {
@@ -43,6 +60,7 @@ body {
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 button {
@@ -65,7 +83,8 @@ button {
   height: 46vmax;
   border-radius: 50%;
   filter: blur(80px);
-  opacity: 0.28;
+  opacity: var(--orb-opacity);
+  transition: opacity 0.3s ease;
   animation: drift 32s ease-in-out infinite;
 }
 
@@ -220,6 +239,22 @@ h1, h2 {
   font-size: 1.4rem;
   padding: 1.1rem 2.6rem;
   margin-bottom: 1.25rem;
+}
+
+.btn-wide {
+  width: 100%;
+  min-width: 240px;
+}
+
+.btn-text {
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+  padding: 0.5rem 1rem;
+}
+
+.btn-text:active {
+  transform: translateY(2px);
 }
 
 .btn .icon {
@@ -409,7 +444,7 @@ h1, h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(13, 7, 26, 0.72);
+  background: var(--overlay-scrim);
   border-radius: var(--radius-lg);
   z-index: 2;
 }
@@ -480,46 +515,6 @@ h1, h2 {
 
 .setting-label {
   font-weight: 700;
-}
-
-#difficulty-row.hidden {
-  display: none;
-}
-
-.toggle {
-  --w: 54px;
-  width: var(--w);
-  height: 30px;
-  border-radius: 999px;
-  border: none;
-  background: var(--bg-panel-raised);
-  position: relative;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.toggle[aria-checked="true"] {
-  background: var(--mint);
-}
-
-.toggle-knob {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--text);
-  transition: transform 0.2s ease;
-}
-
-.toggle[aria-checked="true"] .toggle-knob {
-  transform: translateX(24px);
-}
-
-.toggle:focus-visible {
-  outline: 3px solid var(--amber);
-  outline-offset: 2px;
 }
 
 .segmented {

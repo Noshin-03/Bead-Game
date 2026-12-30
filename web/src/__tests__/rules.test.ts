@@ -58,16 +58,27 @@ describe("isCaptureMove", () => {
   });
 });
 
-describe("getLegalMoves (mandatory capture)", () => {
-  it("returns only captures when a capture is available anywhere on the board", () => {
+describe("getLegalMoves (capture is optional)", () => {
+  it("still offers a simple move for a bead that could capture instead", () => {
+    const board = emptyBoard();
+    board[2][2] = 1; // can capture...
+    board[3][3] = 2;
+    // ...but (2,2) also has empty neighboring cells it could step to instead.
+
+    const moves = getLegalMoves(board, 1);
+    const fromCapturer = moves.filter((m) => m.from.row === 2 && m.from.col === 2);
+    expect(fromCapturer.some((m) => m.captures)).toBe(true);
+    expect(fromCapturer.some((m) => !m.captures)).toBe(true);
+  });
+
+  it("lets a different bead move even while another bead has a capture available", () => {
     const board = emptyBoard();
     board[2][2] = 1; // can capture
     board[3][3] = 2;
-    board[0][0] = 1; // could otherwise make a simple move
+    board[0][0] = 1; // just wants to make a simple move instead
 
     const moves = getLegalMoves(board, 1);
-    expect(moves.every((m) => m.captures)).toBe(true);
-    expect(moves.some((m) => m.from.row === 2 && m.from.col === 2)).toBe(true);
+    expect(moves.some((m) => m.from.row === 0 && m.from.col === 0 && !m.captures)).toBe(true);
   });
 
   it("returns simple moves when no capture is available", () => {

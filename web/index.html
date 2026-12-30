@@ -44,6 +44,29 @@
         </div>
       </section>
 
+      <!-- Mode picker popup -->
+      <div id="mode-popup" class="overlay" hidden>
+        <div class="overlay-card">
+          <h2>Choose opponent</h2>
+          <button class="btn btn-primary btn-wide" id="mode-pvc-btn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="5" width="16" height="12" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+            </svg>
+            Human vs Computer
+          </button>
+          <button class="btn btn-secondary btn-wide" id="mode-pvp-btn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="8" cy="8" r="3" />
+              <circle cx="16" cy="8" r="3" />
+              <path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M11 20c0-3 2.2-5 5-5s5 2 5 5" />
+            </svg>
+            Human vs Human
+          </button>
+          <button class="btn btn-text" id="mode-popup-close-btn">Cancel</button>
+        </div>
+      </div>
+
       <!-- Game -->
       <section class="page" id="page-game" data-page="game">
         <header class="game-topbar">
@@ -116,17 +139,10 @@
           <h2>Settings</h2>
 
           <div class="setting-row">
-            <span class="setting-label">Sound</span>
-            <button class="toggle" id="sound-toggle" role="switch" aria-checked="true" aria-label="Toggle sound">
-              <span class="toggle-knob"></span>
-            </button>
-          </div>
-
-          <div class="setting-row">
-            <span class="setting-label">Opponent</span>
-            <div class="segmented" id="mode-segmented">
-              <button class="segment" data-mode="pvp">Player</button>
-              <button class="segment" data-mode="pvc">Computer</button>
+            <span class="setting-label">Theme</span>
+            <div class="segmented" id="theme-segmented">
+              <button class="segment" data-theme="light">Light</button>
+              <button class="segment" data-theme="dark">Dark</button>
             </div>
           </div>
 
@@ -138,6 +154,7 @@
               <button class="segment" data-difficulty="hard">Hard</button>
             </div>
           </div>
+          <p class="rule-note">Difficulty applies to Human vs Computer games.</p>
 
           <button class="btn btn-primary" id="settings-back-btn">Back</button>
         </div>

@@ -2,7 +2,7 @@
 
 A checkers-style strategy board game, in three versions:
 
-- **Web version** (`web/`) — the actively developed version: TypeScript + Vite, with a minimax (alpha-beta) computer AI and standard checkers-style mandatory chained captures. Runs in any browser.
+- **Web version** (`web/`) — the actively developed version: TypeScript + Vite, with a minimax (alpha-beta) computer AI and optional chained captures. Runs in any browser.
 - **GUI version** (`bead_gui.cpp`, legacy) — the original 6x6 graphical coursework version, built with SFML.
 - **Console version** (`bead_console.cpp`, legacy) — the original 4x4 text-based coursework version, no external libraries.
 
@@ -21,16 +21,16 @@ npm run build     # type-checks and builds a static production bundle into web/d
 - Each player's beads start on opposite sides of a 6x6 board.
 - A simple move is one step to any of the 8 neighboring cells.
 - A capture is a diagonal jump over an adjacent opponent bead into an empty cell beyond it.
-- **Mandatory capture**: if any capture is available anywhere on the board, you must make a capturing move (no simple move allowed that turn).
-- **Chained captures**: after a capture, if that same bead has another capture available from its new square, it must keep jumping before the turn passes.
+- **Capturing is optional**: on your turn you may move any of your beads that has a legal move, even if a different bead could capture instead, and a bead that could capture may make a simple move instead.
+- **Chained captures**: once a bead captures, if that same bead has another capture available from its new square, it must keep jumping with that bead before the turn passes.
 - A player loses when they have no beads left, or no legal move available.
 
 ### Features
 
-- Five screens: **Home**, **Game**, **How to Play**, **Settings** and **Game Over**, with crossfade transitions between them.
-- Player vs Player and Player vs Computer modes, chosen in Settings along with **Easy** / **Medium** / **Hard** AI difficulty and a sound on/off toggle (settings persist in `localStorage`).
+- Five screens: **Home**, **Game**, **How to Play**, **Settings** and **Game Over**, with crossfade transitions between them. Clicking Play opens a popup to choose **Human vs Computer** or **Human vs Human** before the game starts.
+- **Light** / **Dark** theme and **Easy** / **Medium** / **Hard** AI difficulty, set in Settings (persisted in `localStorage`).
 - Computer AI: minimax search with alpha-beta pruning and iterative deepening (time-boxed per move).
-- In-game score (beads captured by each player), Pause (with a Resume/Home overlay), Restart and Home controls.
+- In-game score (beads captured by each player), whose turn it is, Pause (with a Resume/Home overlay), Restart and Home controls.
 - Undo.
 - Click-to-select-and-move with legal-move highlighting, a short slide animation on each move, and small synthesized sound effects (no audio files — just a couple of oscillators).
 - Responsive layout: the board sizes itself to the viewport, usable on both mobile and desktop.

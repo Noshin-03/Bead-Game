@@ -1,11 +1,12 @@
 import { Difficulty } from "./ai";
 
 export type GameMode = "pvp" | "pvc";
+export type Theme = "light" | "dark";
 
 export interface Settings {
   mode: GameMode;
   difficulty: Difficulty;
-  soundOn: boolean;
+  theme: Theme;
 }
 
 const STORAGE_KEY = "bead:settings";
@@ -13,7 +14,7 @@ const STORAGE_KEY = "bead:settings";
 const DEFAULT_SETTINGS: Settings = {
   mode: "pvc",
   difficulty: "medium",
-  soundOn: true,
+  theme: "dark",
 };
 
 export function loadSettings(): Settings {

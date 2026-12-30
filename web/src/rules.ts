@@ -90,12 +90,12 @@ export function getSimpleMoves(board: Board, player: Player): Move[] {
 }
 
 /**
- * Legal moves for `player` under the mandatory-capture rule: if any capture
- * is available anywhere on the board, only captures are legal.
+ * All moves legal for `player` right now: captures are optional, so a bead
+ * that could capture may also make a normal move instead, and any other bead
+ * with a legal move may be played even while a capture is available elsewhere.
  */
 export function getLegalMoves(board: Board, player: Player): Move[] {
-  const captures = getCaptureMoves(board, player);
-  return captures.length > 0 ? captures : getSimpleMoves(board, player);
+  return [...getCaptureMoves(board, player), ...getSimpleMoves(board, player)];
 }
 
 /**
@@ -129,13 +129,13 @@ export function isVulnerable(board: Board, player: Player, position: Position): 
  */
 export type Turn = Move[];
 
-/** All legal turns for `player`, each a chain of 1+ moves under mandatory/chained capture. */
+/**
+ * All legal turns for `player`: a chain of 1+ captures for every bead that
+ * can capture (once a bead starts capturing it must keep jumping while it
+ * can), plus a single simple move for every bead that has one — captures are
+ * optional, not mandatory.
+ */
 export function getLegalTurns(board: Board, player: Player): Turn[] {
-  const captures = getCaptureMoves(board, player);
-  if (captures.length === 0) {
-    return getSimpleMoves(board, player).map((move) => [move]);
-  }
-
   const turns: Turn[] = [];
   const extend = (currentBoard: Board, move: Move, chainSoFar: Turn) => {
     const afterBoard = applyMove(currentBoard, move);
@@ -149,8 +149,11 @@ export function getLegalTurns(board: Board, player: Player): Turn[] {
       }
     }
   };
-  for (const move of captures) {
+  for (const move of getCaptureMoves(board, player)) {
     extend(board, move, []);
+  }
+  for (const move of getSimpleMoves(board, player)) {
+    turns.push([move]);
   }
   return turns;
 }

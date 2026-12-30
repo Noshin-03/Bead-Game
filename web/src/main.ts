@@ -10,8 +10,8 @@ import {
   renderScore,
   renderStatus,
 } from "./ui";
-import { GameMode, Settings, loadSettings, saveSettings } from "./settings";
-import { setMuted, sound } from "./sound";
+import { Settings, Theme, loadSettings, saveSettings } from "./settings";
+import { sound } from "./sound";
 
 type PageName = "home" | "game" | "howto" | "settings" | "gameover";
 
@@ -28,10 +28,10 @@ const pauseOverlay = document.getElementById("pause-overlay") as HTMLElement;
 const gameOverTitleEl = document.getElementById("gameover-title") as HTMLElement;
 const gameOverScoreEl = document.getElementById("gameover-score") as HTMLElement;
 
-const soundToggle = document.getElementById("sound-toggle") as HTMLButtonElement;
-const modeSegmented = document.getElementById("mode-segmented") as HTMLElement;
-const difficultyRow = document.getElementById("difficulty-row") as HTMLElement;
+const themeSegmented = document.getElementById("theme-segmented") as HTMLElement;
 const difficultySegmented = document.getElementById("difficulty-segmented") as HTMLElement;
+
+const modePopup = document.getElementById("mode-popup") as HTMLElement;
 
 let settings: Settings = loadSettings();
 let game = new Game();
@@ -50,30 +50,24 @@ function click(): void {
 
 /* ---------- Settings page ---------- */
 
-function applySettingsToUi(): void {
-  soundToggle.setAttribute("aria-checked", String(settings.soundOn));
-  setMuted(!settings.soundOn);
+function applyTheme(theme: Theme): void {
+  document.documentElement.setAttribute("data-theme", theme);
+}
 
-  modeSegmented.querySelectorAll<HTMLButtonElement>(".segment").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.mode === settings.mode);
+function applySettingsToUi(): void {
+  applyTheme(settings.theme);
+  themeSegmented.querySelectorAll<HTMLButtonElement>(".segment").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.theme === settings.theme);
   });
   difficultySegmented.querySelectorAll<HTMLButtonElement>(".segment").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.difficulty === settings.difficulty);
   });
-  difficultyRow.classList.toggle("hidden", settings.mode !== "pvc");
 }
 
-soundToggle.addEventListener("click", () => {
-  settings.soundOn = !settings.soundOn;
-  saveSettings(settings);
-  applySettingsToUi();
-  if (settings.soundOn) sound.click();
-});
-
-modeSegmented.addEventListener("click", (event) => {
+themeSegmented.addEventListener("click", (event) => {
   const btn = (event.target as HTMLElement).closest<HTMLButtonElement>(".segment");
-  if (!btn?.dataset.mode) return;
-  settings.mode = btn.dataset.mode as GameMode;
+  if (!btn?.dataset.theme) return;
+  settings.theme = btn.dataset.theme as Theme;
   saveSettings(settings);
   applySettingsToUi();
   click();
@@ -92,6 +86,25 @@ difficultySegmented.addEventListener("click", (event) => {
 
 document.getElementById("play-btn")!.addEventListener("click", () => {
   click();
+  modePopup.hidden = false;
+});
+document.getElementById("mode-popup-close-btn")!.addEventListener("click", () => {
+  click();
+  modePopup.hidden = true;
+});
+document.getElementById("mode-pvc-btn")!.addEventListener("click", () => {
+  click();
+  modePopup.hidden = true;
+  settings.mode = "pvc";
+  saveSettings(settings);
+  startGame();
+  showPage("game");
+});
+document.getElementById("mode-pvp-btn")!.addEventListener("click", () => {
+  click();
+  modePopup.hidden = true;
+  settings.mode = "pvp";
+  saveSettings(settings);
   startGame();
   showPage("game");
 });
