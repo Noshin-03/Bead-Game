@@ -42,7 +42,7 @@
   --text-muted: #6e5c92;
 
   --orb-opacity: 0.16;
-  --overlay-scrim: rgba(60, 48, 92, 0.45);
+  --overlay-scrim: rgba(243, 238, 251, 0.82);
 }
 
 * {
@@ -445,6 +445,7 @@ h1, h2 {
   align-items: center;
   justify-content: center;
   background: var(--overlay-scrim);
+  backdrop-filter: blur(3px);
   border-radius: var(--radius-lg);
   z-index: 2;
 }
