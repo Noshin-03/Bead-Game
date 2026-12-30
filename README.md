@@ -40,12 +40,12 @@ npm run build     # type-checks and builds a static production bundle into web/d
 | File | Responsibility |
 |---|---|
 | `src/board.ts` | Board representation: grid state, cloning, applying a move |
-| `src/rules.ts` | Move generation: simple/capture moves, mandatory capture, chained captures, win detection |
+| `src/rules.ts` | Move generation: simple/capture moves (optional, 8-directional), chained captures, win detection |
 | `src/game.ts` | Turn/state machine: current player, chain-capture tracking, undo history |
 | `src/ai.ts` | Minimax + alpha-beta search, position evaluation, difficulty presets |
 | `src/ui.ts` | Board rendering, move highlighting, move animation, score display |
-| `src/settings.ts` | Loads/saves mode, difficulty and sound preference (`localStorage`) |
-| `src/sound.ts` | Tiny Web Audio synthesized sound effects, respecting the mute setting |
+| `src/settings.ts` | Loads/saves mode, difficulty and theme (`localStorage`) |
+| `src/sound.ts` | Tiny Web Audio synthesized sound effects (always on) |
 | `src/main.ts` | Page routing, menu wiring, game loop, AI turns, pause/restart/game-over flow |
 | `src/__tests__/` | Vitest unit tests for the rules engine and the AI |
 
