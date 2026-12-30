@@ -5,6 +5,7 @@
 #include <chrono>
 #include <sstream>
 #include <iostream>
+#include <climits>
 using namespace std;
 using namespace sf;
 
@@ -595,10 +596,85 @@ void playerVsComputer(RenderWindow &window, Font &font)
     }
 }
 
+// Check whether a bead of the given color sitting at (row, col) could be captured
+// by the opponent on their next turn.
+bool isVulnerable(int bead, int row, int col)
+{
+    int opponent = (bead == 1) ? 2 : 1;
+    for (int srcRow = 0; srcRow < GRID_SIZE; ++srcRow)
+    {
+        for (int srcCol = 0; srcCol < GRID_SIZE; ++srcCol)
+        {
+            if (board[srcRow][srcCol] != opponent)
+                continue;
+            for (int desRow = 0; desRow < GRID_SIZE; ++desRow)
+            {
+                for (int desCol = 0; desCol < GRID_SIZE; ++desCol)
+                {
+                    if (!isEdible(opponent, srcRow, srcCol, desRow, desCol))
+                        continue;
+                    int midRow = (srcRow + desRow) / 2;
+                    int midCol = (srcCol + desCol) / 2;
+                    if (midRow == row && midCol == col)
+                        return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// Apply a move (capturing or not) to the board, run `evaluate`, then undo the
+// move so the real board is left untouched. Used to score candidate moves
+// without duplicating the apply/undo bookkeeping at each call site.
+template <typename Func>
+auto withSimulatedMove(int srcRow, int srcCol, int desRow, int desCol, bool isCapture, Func evaluate)
+{
+    int movedBead = board[srcRow][srcCol];
+    int midRow = -1, midCol = -1, capturedBead = 0;
+
+    if (isCapture)
+    {
+        midRow = (srcRow + desRow) / 2;
+        midCol = (srcCol + desCol) / 2;
+        capturedBead = board[midRow][midCol];
+        board[midRow][midCol] = 0;
+    }
+    board[desRow][desCol] = movedBead;
+    board[srcRow][srcCol] = 0;
+
+    auto result = evaluate();
+
+    board[srcRow][srcCol] = movedBead;
+    board[desRow][desCol] = 0;
+    if (isCapture)
+    {
+        board[midRow][midCol] = capturedBead;
+    }
+
+    return result;
+}
+
+// Whether a bead at (row, col) could jump into any empty cell (i.e. has a capture available).
+bool hasCaptureFrom(int player, int row, int col)
+{
+    for (int desRow = 0; desRow < GRID_SIZE; ++desRow)
+    {
+        for (int desCol = 0; desCol < GRID_SIZE; ++desCol)
+        {
+            if (isEdible(player, row, col, desRow, desCol))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool computerMove()
 {
     vector<tuple<int, int, int, int>> captureMoves; // Store capturing moves
-    vector<pair<int, int>> possibleMoves;           // Store simple moves
+    vector<tuple<int, int, int, int>> simpleMoves;  // Store simple moves
 
     for (int srcRow = 0; srcRow < GRID_SIZE; ++srcRow)
     {
@@ -617,8 +693,8 @@ bool computerMove()
                         }
                         else if (isMovable(2, srcRow, srcCol, desRow, desCol))
                         {
-                            // Store simple moves
-                            possibleMoves.emplace_back(srcRow, srcCol);
+                            // Store simple moves with source and destination
+                            simpleMoves.emplace_back(srcRow, srcCol, desRow, desCol);
                         }
                     }
                 }
@@ -626,27 +702,69 @@ bool computerMove()
         }
     }
 
-    // Prioritize capturing moves
+    // Prioritize capturing moves, preferring ones that don't leave the bead
+    // open to an immediate recapture.
     if (!captureMoves.empty())
     {
-        auto [srcRow, srcCol, desRow, desCol] = captureMoves[rand() % captureMoves.size()];
+        vector<tuple<int, int, int, int>> safeCaptures;
+        for (auto &move : captureMoves)
+        {
+            auto [srcRow, srcCol, desRow, desCol] = move;
+            bool vulnerable = withSimulatedMove(srcRow, srcCol, desRow, desCol, true,
+                                                 [&] { return isVulnerable(2, desRow, desCol); });
+            if (!vulnerable)
+            {
+                safeCaptures.push_back(move);
+            }
+        }
+
+        auto &chosenFrom = safeCaptures.empty() ? captureMoves : safeCaptures;
+        auto [srcRow, srcCol, desRow, desCol] = chosenFrom[rand() % chosenFrom.size()];
         return makeMove(2, srcRow, srcCol, desRow, desCol);
     }
 
-    // If no capturing moves, perform a simple move
-    if (!possibleMoves.empty())
+    // If no capturing moves, score each simple move and pick the best.
+    if (!simpleMoves.empty())
     {
-        auto [srcRow, srcCol] = possibleMoves[rand() % possibleMoves.size()];
-        for (int desRow = 0; desRow < GRID_SIZE; ++desRow)
+        int bestScore = INT_MIN;
+        vector<tuple<int, int, int, int>> bestMoves;
+
+        for (auto &move : simpleMoves)
         {
-            for (int desCol = 0; desCol < GRID_SIZE; ++desCol)
-            {
-                if (isMovable(2, srcRow, srcCol, desRow, desCol))
+            auto [srcRow, srcCol, desRow, desCol] = move;
+
+            int score = withSimulatedMove(srcRow, srcCol, desRow, desCol, false, [&] {
+                int s = 0;
+                if (isVulnerable(2, desRow, desCol))
                 {
-                    return makeMove(2, srcRow, srcCol, desRow, desCol);
+                    s -= 5;
                 }
+                if (hasCaptureFrom(2, desRow, desCol))
+                {
+                    s += 3;
+                }
+                return s;
+            });
+
+            if (desRow < srcRow)
+            {
+                score += 1; // Advance toward the opponent's side
+            }
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestMoves.clear();
+                bestMoves.push_back(move);
+            }
+            else if (score == bestScore)
+            {
+                bestMoves.push_back(move);
             }
         }
+
+        auto [srcRow, srcCol, desRow, desCol] = bestMoves[rand() % bestMoves.size()];
+        return makeMove(2, srcRow, srcCol, desRow, desCol);
     }
 
     return false; // No valid moves
